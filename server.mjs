@@ -5,6 +5,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { recordScenario } from './lib/recorder.mjs';
+import { validateScenario } from './lib/scenario.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 8080;
@@ -44,10 +45,7 @@ function buildScenario(b) {
   steps.push({ clearEditor: true });
   steps.push({ type: b.code, mode: 'api' });
   steps.push({ wait: 1 });
-  if (b.run !== false) {
-    steps.push({ click: { text: 'Run', exact: true } });
-    steps.push({ wait: Math.min(Math.max(+b.runWait || 25, 3), 120) });
-  }
+  if (b.run !== false) steps.push({ run: true, timeout: 180, after: 4 });
   steps.push({ action: 'stop' }, { restoreEditor: true });
   return { viewport: { width: 1600, height: 900 }, typing: { cps: Math.min(Math.max(+b.cps || 13, 3), 40) }, steps };
 }
@@ -75,15 +73,19 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('content-type', 'application/x-ndjson');
       res.setHeader('cache-control', 'no-store');
       const send = (o) => res.write(JSON.stringify(o) + '\n');
-      if (!allowUrl(b.url)) { send({ error: `That page isn't allowed. Use a https://studio.code.org/... lesson link.` }); return res.end(); }
-      if (typeof b.code !== 'string' || !b.code.trim() || b.code.length > MAX_CODE) { send({ error: `Paste the code to type (up to ${MAX_CODE} characters).` }); return res.end(); }
+      if (!b.scenario && !allowUrl(b.url)) { send({ error: `That page isn't allowed. Use a https://studio.code.org/... lesson link.` }); return res.end(); }
+      let scenario;
+      if (b.scenario) {
+        try { scenario = validateScenario(typeof b.scenario === 'string' ? JSON.parse(b.scenario) : b.scenario, allowUrl); }
+        catch (e) { send({ error: 'Scenario problem: ' + e.message }); return res.end(); }
+      } else if (typeof b.code !== 'string' || !b.code.trim() || b.code.length > MAX_CODE) { send({ error: `Paste the code to type (up to ${MAX_CODE} characters).` }); return res.end(); }
       if (busy) { send({ error: 'Another recording is running on this instance. Try again in a minute.' }); return res.end(); }
       busy = true;
       const id = crypto.randomBytes(5).toString('hex');
       const file = path.join(OUT, `lesson-${id}.mp4`);
       const hb = setInterval(() => send({ ping: 1 }), 10000); // keep the stream alive
       try {
-        const r = await recordScenario(buildScenario(b), {
+        const r = await recordScenario(scenario || buildScenario(b), {
           outPath: file,
           log: (m) => send({ log: m }),
           credentials: { email: process.env.CODE_ORG_EMAIL, password: process.env.CODE_ORG_PASSWORD },
