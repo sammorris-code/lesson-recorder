@@ -38,13 +38,14 @@ function buildScenario(b) {
   if (b.signIn) steps.push({ login: true });
   steps.push({ goto: b.url, settle: 2500 });
   steps.push({ waitFor: b.editor || '.cm-content', timeout: 60 });
+  if (b.file !== '') steps.push({ click: { text: b.file || 'main.py', exact: true } }, { wait: 1 });
   steps.push({ saveEditor: true });
   steps.push({ wait: 1.5 }, { action: 'start' });
   steps.push({ clearEditor: true });
   steps.push({ type: b.code, mode: 'api' });
   steps.push({ wait: 1 });
   if (b.run !== false) {
-    steps.push({ click: { role: 'button', name: /^run$/i } });
+    steps.push({ click: { text: 'Run', exact: true } });
     steps.push({ wait: Math.min(Math.max(+b.runWait || 25, 3), 120) });
   }
   steps.push({ action: 'stop' }, { restoreEditor: true });
