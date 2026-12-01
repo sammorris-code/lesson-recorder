@@ -15,10 +15,12 @@ button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px 2
 button:disabled{opacity:.5;cursor:wait}
 #log{margin-top:20px;padding:12px;background:var(--card);border-radius:8px;font-size:14px;white-space:pre-wrap;display:none}
 #err{color:#dc2626;margin-top:12px;display:none}video{width:100%;margin-top:16px;border-radius:8px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}.tabs button{margin:0;background:var(--card);color:var(--fg);border:1px solid var(--br);padding:8px 14px}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 img{max-width:100%;border-radius:8px;margin-top:8px}
 </style></head><body><main>
 <h1>Lesson Recorder</h1>
 <p class="s">Paste a lesson link and the code to type. You get an MP4 with a visible cursor and human-paced typing, no screen recorder needed.</p>
+<div class="tabs"><button type="button" id="t1" class="on">Quick: one level</button><button type="button" id="t2">Upload scenario (.json)</button></div>
 <form id="f">
 <label for="url">Lesson link</label>
 <input type="text" id="url" required placeholder="https://studio.code.org/courses/.../levels/3">
@@ -32,16 +34,28 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <label class="chk"><input type="checkbox" id="run" checked> Click Run after typing</label>
 <button id="go">Record</button>
 </form>
+<form id="g" style="display:none">
+<label for="file">Scenario file</label>
+<input type="file" id="file" accept=".json,application/json">
+<label for="sc">…or paste the JSON</label>
+<textarea id="sc" spellcheck="false" placeholder='{"steps":[...]}'></textarea>
+<button id="go2">Record scenario</button>
+</form>
 <div id="log"></div><div id="err"></div><div id="out"></div>
 <script>
 const $=id=>document.getElementById(id);
-$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('err').style.display='none';$('out').innerHTML='';$('log').style.display='block';$('log').textContent='Starting… a recording takes a few minutes.\n';
-try{const r=await fetch('api/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:$('url').value.trim(),code:$('code').value,cps:+$('cps').value,runWait:+$('rw').value,signIn:$('si').checked,run:$('run').checked})});
+async function go(body,btn){btn.disabled=true;$('err').style.display='none';$('out').innerHTML='';$('log').style.display='block';$('log').textContent='Starting… a recording takes a few minutes.\n';
+try{const r=await fetch('api/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
 for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(!l)continue;const m=JSON.parse(l);
 if(m.log)$('log').textContent+=m.log+'\n';
 if(m.error){$('err').textContent=m.error;$('err').style.display='block';if(m.screenshot){const im=new Image();im.src=m.screenshot;$('out').appendChild(im)}}
 if(m.done){$('out').innerHTML='<video controls src="'+m.url+'"></video><p><a href="'+m.url+'" download>Download MP4</a> ('+m.seconds+'s)</p>'}}}
 }catch(x){$('err').textContent='Connection lost: '+x.message;$('err').style.display='block'}
-$('go').disabled=false};
+btn.disabled=false}
+$('f').onsubmit=e=>{e.preventDefault();go({url:$('url').value.trim(),code:$('code').value,cps:+$('cps').value,runWait:+$('rw').value,signIn:$('si').checked,run:$('run').checked},$('go'))};
+$('g').onsubmit=e=>{e.preventDefault();const t=$('sc').value.trim();if(!t){$('err').textContent='Choose a file or paste the JSON.';$('err').style.display='block';return}go({scenario:t},$('go2'))};
+$('file').onchange=async()=>{const f=$('file').files[0];if(f)$('sc').value=await f.text()};
+$('t1').onclick=()=>{$('f').style.display='';$('g').style.display='none';$('t1').className='on';$('t2').className=''};
+$('t2').onclick=()=>{$('g').style.display='';$('f').style.display='none';$('t2').className='on';$('t1').className=''};
 </script></main></body></html>
