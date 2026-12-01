@@ -1,0 +1,10 @@
+services:
+  lesson-recorder:
+    image: ghcr.io/YOUR_GITHUB_USERNAME/YOUR_REPO:latest
+    ports:
+      - "8080:8080"
+    environment:
+      CODE_ORG_EMAIL: ${CODE_ORG_EMAIL}
+      CODE_ORG_PASSWORD: ${CODE_ORG_PASSWORD}
+    shm_size: "1gb"
+    restart: unless-stopped

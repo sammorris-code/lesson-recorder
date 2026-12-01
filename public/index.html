@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson Recorder</title>
+<style>
+:root{--bg:#fff;--fg:#1f2937;--mut:#6b7280;--br:#d1d5db;--ac:#00829b;--card:#f8fafc}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--mut:#9ca3af;--br:#374151;--ac:#2dd4bf;--card:#1f2937}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.5rem;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 20px}
+label{display:block;font-weight:600;margin:16px 0 4px}
+input[type=text],input[type=number],textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--br);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:14px;min-height:200px}
+.row{display:flex;gap:16px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:12px 0}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer;margin-top:20px}
+button:disabled{opacity:.5;cursor:wait}
+#log{margin-top:20px;padding:12px;background:var(--card);border-radius:8px;font-size:14px;white-space:pre-wrap;display:none}
+#err{color:#dc2626;margin-top:12px;display:none}video{width:100%;margin-top:16px;border-radius:8px}
+img{max-width:100%;border-radius:8px;margin-top:8px}
+</style></head><body><main>
+<h1>Lesson Recorder</h1>
+<p class="s">Paste a lesson link and the code to type. You get an MP4 with a visible cursor and human-paced typing, no screen recorder needed.</p>
+<form id="f">
+<label for="url">Lesson link</label>
+<input type="text" id="url" required placeholder="https://studio.code.org/courses/.../levels/3">
+<label for="code">Code to type</label>
+<textarea id="code" required spellcheck="false" placeholder="# paste your Python here"></textarea>
+<div class="row">
+<div><label for="cps">Typing speed (chars/sec)</label><input type="number" id="cps" value="13" min="3" max="40"></div>
+<div><label for="rw">Seconds to wait after Run</label><input type="number" id="rw" value="25" min="3" max="120"></div>
+</div>
+<label class="chk"><input type="checkbox" id="si" checked> Sign in with the shared demo teacher account first</label>
+<label class="chk"><input type="checkbox" id="run" checked> Click Run after typing</label>
+<button id="go">Record</button>
+</form>
+<div id="log"></div><div id="err"></div><div id="out"></div>
+<script>
+const $=id=>document.getElementById(id);
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('err').style.display='none';$('out').innerHTML='';$('log').style.display='block';$('log').textContent='Starting… a recording takes a few minutes.\n';
+try{const r=await fetch('api/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:$('url').value.trim(),code:$('code').value,cps:+$('cps').value,runWait:+$('rw').value,signIn:$('si').checked,run:$('run').checked})});
+const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(!l)continue;const m=JSON.parse(l);
+if(m.log)$('log').textContent+=m.log+'\n';
+if(m.error){$('err').textContent=m.error;$('err').style.display='block';if(m.screenshot){const im=new Image();im.src=m.screenshot;$('out').appendChild(im)}}
+if(m.done){$('out').innerHTML='<video controls src="'+m.url+'"></video><p><a href="'+m.url+'" download>Download MP4</a> ('+m.seconds+'s)</p>'}}}
+}catch(x){$('err').textContent='Connection lost: '+x.message;$('err').style.display='block'}
+$('go').disabled=false};
+</script></main></body></html>
