@@ -21,3 +21,14 @@ Only the steps below exist. Pages must be on an allowed host (default `studio.co
 
 Typical level: goto, waitFor editor, saveEditor, scroll instructions, wait, clearEditor, type, run, wait, restoreEditor.
 Chain levels in one file by repeating that block, with a `goto` between levels.
+
+## Added in v0.4
+| Step | Meaning |
+|---|---|
+| `{"insertAt": {"find":"text","text":"...","where":"before"\|"after","all":true}}` | Move the cursor to a spot in the editor and type there (for editing existing code) |
+| `{"setEditor": "full program text"}` | Instantly set the editor to a known starting program, so re-runs always start the same |
+| `{"run": {"selector":"#uitest-codebridge-run", ...}}` | Waits for the button to be enabled before clicking, and again after the run |
+| `{"press": "Control+A"}`, `Backspace`, `Delete` | Now allowed, for clearing a text box |
+| `{"type": "...", "into": false, "mode": "keys"}` | Type into whatever is focused (e.g. a prediction box after clicking it) |
+
+Code.org Python Lab notes: Run (`#uitest-codebridge-run`) is disabled until a predict-the-output answer (`#uitest-predict-response`) is filled in, and the Continue button is `#instructions-continue-button`. Choice levels use `a.uitest-bubble-choice`.
