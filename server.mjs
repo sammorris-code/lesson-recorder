@@ -47,7 +47,15 @@ function buildScenario(b) {
   steps.push({ wait: 1 });
   if (b.run !== false) steps.push({ run: true, timeout: 180, after: 4 });
   steps.push({ action: 'stop' }, { restoreEditor: true });
-  return { viewport: { width: 1600, height: 900 }, typing: { cps: Math.min(Math.max(+b.cps || 13, 3), 40) }, steps };
+  return { typing: { cps: 13 }, steps };
+}
+
+function applyOptions(sc, o = {}) {
+  const w = Math.round(+o.width), h = Math.round(+o.height);
+  if (w && h) sc.output = { width: w, height: h };
+  if (+o.zoom) sc.zoom = +o.zoom;
+  if (+o.cps) sc.typing = { ...(sc.typing || {}), cps: +o.cps };
+  return sc;
 }
 
 let busy = false;
@@ -75,17 +83,23 @@ const server = http.createServer(async (req, res) => {
       const send = (o) => res.write(JSON.stringify(o) + '\n');
       if (!b.scenario && !allowUrl(b.url)) { send({ error: `That page isn't allowed. Use a https://studio.code.org/... lesson link.` }); return res.end(); }
       let scenario;
-      if (b.scenario) {
-        try { scenario = validateScenario(typeof b.scenario === 'string' ? JSON.parse(b.scenario) : b.scenario, allowUrl); }
-        catch (e) { send({ error: 'Scenario problem: ' + e.message }); return res.end(); }
-      } else if (typeof b.code !== 'string' || !b.code.trim() || b.code.length > MAX_CODE) { send({ error: `Paste the code to type (up to ${MAX_CODE} characters).` }); return res.end(); }
+      try {
+        if (b.scenario) {
+          const raw = typeof b.scenario === 'string' ? JSON.parse(b.scenario) : b.scenario;
+          scenario = validateScenario(applyOptions(raw, b.options), allowUrl);
+        } else {
+          if (typeof b.code !== 'string' || !b.code.trim() || b.code.length > MAX_CODE) throw new Error(`Paste the code to type (up to ${MAX_CODE} characters).`);
+          if (!allowUrl(b.url)) throw new Error("That page isn't allowed. Use a https://studio.code.org/... lesson link.");
+          scenario = validateScenario(applyOptions(buildScenario(b), b.options), allowUrl);
+        }
+      } catch (e) { send({ error: b.scenario ? 'Scenario problem: ' + e.message : e.message }); return res.end(); }
       if (busy) { send({ error: 'Another recording is running on this instance. Try again in a minute.' }); return res.end(); }
       busy = true;
       const id = crypto.randomBytes(5).toString('hex');
       const file = path.join(OUT, `lesson-${id}.mp4`);
       const hb = setInterval(() => send({ ping: 1 }), 10000); // keep the stream alive
       try {
-        const r = await recordScenario(scenario || buildScenario(b), {
+        const r = await recordScenario(scenario, {
           outPath: file,
           log: (m) => send({ log: m }),
           credentials: { email: process.env.CODE_ORG_EMAIL, password: process.env.CODE_ORG_PASSWORD },
