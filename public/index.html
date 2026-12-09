@@ -26,7 +26,7 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <div class="tabs"><button type="button" id="t1" class="on">Quick: one level</button><button type="button" id="t2">Upload scenario (.json)</button></div>
 <fieldset id="opts"><legend>Video settings</legend>
 <div class="row">
-<div><label for="size">Video size</label><select id="size"><option value="1280x720">1280 × 720 (HD)</option><option value="1600x900" selected>1600 × 900</option><option value="1920x1080">1920 × 1080 (Full HD)</option></select></div>
+<div><label for="size">Video size</label><select id="size"><option value="auto" selected>Use the scenario's own size (recommended for uploads)</option><option value="1280x720">1280 × 720 (HD)</option><option value="1600x900">1600 × 900</option><option value="1920x1080">1920 × 1080 (Full HD)</option></select></div>
 <div><label for="zoom">Zoom (bigger text) <output id="zv">100%</output></label><input type="range" id="zoom" min="100" max="250" step="25" value="100"></div>
 <div><label for="cps">Typing speed <output id="cv">13</output> chars/sec</label><input type="range" id="cps" min="5" max="30" step="1" value="13"></div>
 </div>
@@ -50,9 +50,9 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <div id="log"></div><div id="err"></div><div id="out"></div>
 <script>
 const $=id=>document.getElementById(id);
-function opts(){const [w,h]=$('size').value.split('x').map(Number);return{width:w,height:h,zoom:$('zoom').value/100,cps:+$('cps').value}}
+function opts(){if($('size').value==='auto')return{cps:+$('cps').value};const [w,h]=$('size').value.split('x').map(Number);return{width:w,height:h,zoom:$('zoom').value/100,cps:+$('cps').value}}
 function showOpts(){const o=opts();$('zv').textContent=$('zoom').value+'%';$('cv').textContent=o.cps;
-$('hint').textContent='The page is laid out at '+Math.round(o.width/o.zoom)+' × '+Math.round(o.height/o.zoom)+' and drawn at '+o.zoom+'× sharpness, so the video is '+o.width+' × '+o.height+'. Higher zoom = bigger text and fewer words on screen.';
+$('hint').textContent=!o.width?"The scenario's own video size and zoom are used (size and zoom sliders are ignored). Pick a size below to override.":'The page is laid out at '+Math.round(o.width/o.zoom)+' × '+Math.round(o.height/o.zoom)+' and drawn at '+o.zoom+'× sharpness, so the video is '+o.width+' × '+o.height+'. Higher zoom = bigger text and fewer words on screen.';
 try{localStorage.setItem('lr-opts',JSON.stringify({size:$('size').value,zoom:$('zoom').value,cps:$('cps').value}))}catch(e){}}
 try{const v=JSON.parse(localStorage.getItem('lr-opts')||'null');if(v){$('size').value=v.size;$('zoom').value=v.zoom;$('cps').value=v.cps}}catch(e){}
 ['size','zoom','cps'].forEach(i=>$(i).oninput=showOpts);showOpts();
