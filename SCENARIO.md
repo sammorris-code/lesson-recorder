@@ -36,3 +36,7 @@ Code.org Python Lab notes: Run (`#uitest-codebridge-run`) is disabled until a pr
 
 ## Keeping typing off the bottom edge
 `typing.follow` (0.15-0.9, default off): while typing, scroll the editor so the caret stays about that fraction of the way down (0.4 = upper-middle). The editor can't scroll past its last line, so the recorder adds invisible bottom padding for room; nothing is added to the file. Works in `keys` and `api` typing modes.
+
+
+## Optional clicks
+Add `"optional": true` to a `click` step to skip it quietly when the target isn't visible within 3 s, e.g. `{"click":{"text":"Submit","exact":true},"optional":true}` on a level that was already submitted.
