@@ -1,6 +1,6 @@
 # Scenario format
 
-A scenario is a JSON file: `{ "viewport": {"width":1600,"height":900}, "typing": {"cps":13}, "steps": [ ... ] }`.
+A scenario is a JSON file: `{ "viewport": {"width":1600,"height":900}, "typing": {"cps":13, "follow":0.4}, "steps": [ ... ] }`.
 Only the steps below exist. Pages must be on an allowed host (default `studio.code.org`).
 
 | Step | Meaning |
@@ -32,3 +32,7 @@ Chain levels in one file by repeating that block, with a `goto` between levels.
 | `{"type": "...", "into": false, "mode": "keys"}` | Type into whatever is focused (e.g. a prediction box after clicking it) |
 
 Code.org Python Lab notes: Run (`#uitest-codebridge-run`) is disabled until a predict-the-output answer (`#uitest-predict-response`) is filled in, and the Continue button is `#instructions-continue-button`. Choice levels use `a.uitest-bubble-choice`.
+
+
+## Keeping typing off the bottom edge
+`typing.follow` (0.15-0.9, default off): while typing, scroll the editor so the caret stays about that fraction of the way down (0.4 = upper-middle). The editor can't scroll past its last line, so the recorder adds invisible bottom padding for room; nothing is added to the file. Works in `keys` and `api` typing modes.
